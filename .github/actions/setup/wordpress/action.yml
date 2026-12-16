@@ -24,6 +24,7 @@ runs:
       with:
         token: ${{ inputs.WORDPRESS_GH_ACTIONS }}
         submodules: true
+        persist-credentials: false
 
     - name: Setup variables
       id: variablesSetup

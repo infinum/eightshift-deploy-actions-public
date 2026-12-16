@@ -10,6 +10,11 @@ inputs:
     type: string
     description: "If true, checkout is used to install dependencies"
     default: true
+  BUN_VERSION:
+    type: string
+    description: "Bun version to install"
+    required: false
+    default: "latest"
 
 runs:
   using: composite
@@ -21,7 +26,7 @@ runs:
     - name: Install Bun
       uses: oven-sh/setup-bun@v2
       with:
-        bun-version: latest
+        bun-version: ${{ inputs.BUN_VERSION }}
 
     - name: Install assets packages with bun and run all Node checks
       working-directory: ${{ inputs.PROJECT_PATH }}

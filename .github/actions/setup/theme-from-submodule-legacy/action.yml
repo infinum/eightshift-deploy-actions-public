@@ -27,6 +27,11 @@ inputs:
     type: string
     description: "GitHub PAT token for the WordPress repository deployment"
     required: false
+  BUN_VERSION:
+    type: string
+    description: "Bun version to install"
+    required: false
+    default: "latest"
 
 runs:
   using: composite
@@ -41,7 +46,7 @@ runs:
     - name: Install Bun
       uses: oven-sh/setup-bun@v2
       with:
-        bun-version: latest
+        bun-version: ${{ inputs.BUN_VERSION }}
 
     - name: PHP setup
       uses: shivammathur/setup-php@v2
