@@ -23,6 +23,7 @@ concurrency:
 jobs:
   context:
     name: Setup context - ${{ inputs.ENVIRONMENT != '' && inputs.ENVIRONMENT || 'staging' }}
+    if: inputs.ENVIRONMENT != 'production' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: ${{ inputs.ENVIRONMENT != '' && inputs.ENVIRONMENT || 'staging' }}
     outputs:

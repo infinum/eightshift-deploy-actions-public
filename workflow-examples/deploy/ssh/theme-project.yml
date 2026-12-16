@@ -26,6 +26,7 @@ concurrency:
 jobs:
   context:
     name: Setup context - ${{ inputs.ENVIRONMENT != '' && inputs.ENVIRONMENT || 'staging' }}
+    if: inputs.ENVIRONMENT != 'production' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: ${{ inputs.ENVIRONMENT != '' && inputs.ENVIRONMENT || 'staging' }}
     outputs:
@@ -116,6 +117,7 @@ jobs:
           SERVER_HOST: ${{ secrets.SERVER_HOST }}
           SERVER_ROOT: ${{ secrets.SERVER_ROOT }}
           SERVER_PORT: ${{ secrets.SERVER_PORT }}
+          SERVER_KNOWN_HOSTS: ${{ secrets.SERVER_KNOWN_HOSTS }}
           SSM_DEPLOY: true
           AWS_REGION: ${{ secrets.AWS_REGION }}
           AWS_ROLE: ${{ secrets.AWS_ROLE }}

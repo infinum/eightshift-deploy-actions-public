@@ -20,6 +20,12 @@ Point the website root to the `current` folder:
 root <path>/current;
 ```
 
+Block access to hidden files and folders, but keep `.well-known` reachable. The `.env` file lives in the web root, so it must never be served:
+
+```nginx
+location ~ /\.(?!well-known/) { deny all; }
+```
+
 ### Server structure after the deploy:
 
 - releases

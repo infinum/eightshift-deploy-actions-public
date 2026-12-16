@@ -59,5 +59,26 @@ Documentation Docker:
 - [Slack - notification](.github/actions/slack-notification)
 - [SSH - release cleanup](.github/actions/ssh/releases-cleanup)
 - [SSH - rollback](.github/actions/ssh/rollback)
-- [SSH - server deploy](.github/actions/ssh/server-deploy)
+- [SSH - server deploy](.github/actions/ssh/server-deploy) - `POST_SYMLINK_COMMANDS` run on the server with `eval` and stdin closed, so `$VAR` and `$(...)` expand on the server, not on the runner (for example `$GITHUB_SHA` is empty there).
 - [SSH - server deploy - self-hosted runner](.github/actions/ssh/server-deploy-self-hosted-runner)
+- [SSH - setup](.github/actions/ssh/setup) - writes the job-scoped SSH config used by the other SSH actions. With `SERVER_KNOWN_HOSTS` set, only those host keys are trusted (`StrictHostKeyChecking yes`). Without it, the host key is not verified and a warning is printed.
+
+## Versioning
+
+Reference the actions by a release tag (for example `@v1.2.3`), never by a branch such as `main`. A branch can change at any time, a tag is a fixed version. The workflow examples use `@main` only so they are easy to copy. Replace it with the release tag in your project.
+
+Release procedure: actions in this repository call each other, so before tagging, the nested refs are rewritten to the release tag with `sd`:
+
+```bash
+fd -e yml . .github/actions -x sd 'infinum/eightshift-deploy-actions-public/(\.github/actions/[^@\s]+)@[^\s]+' 'infinum/eightshift-deploy-actions-public/$1@<tag>'
+```
+
+## Protecting production
+
+Set up the `production` environment in the project's GitHub settings (Settings > Environments):
+
+- Add required reviewers, so a production deploy needs an approval.
+- Add a deployment branch policy that allows only `main`.
+- Store the server, database and salt secrets as environment secrets of that environment, not as repository secrets, so only jobs that target the environment can read them.
+
+The workflow examples also skip the whole run when `production` is selected on a branch other than `main`.
