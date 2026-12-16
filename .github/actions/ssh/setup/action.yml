@@ -59,6 +59,7 @@ runs:
             printf '%s\n' "$known_hosts" > "$dir/known_hosts"
             echo '  StrictHostKeyChecking yes'
             printf '  UserKnownHostsFile "%s"\n' "$dir/known_hosts"
+            echo '  GlobalKnownHostsFile /dev/null'
           else
             rm -f "$dir/known_hosts"
             echo '  StrictHostKeyChecking no'
@@ -72,6 +73,14 @@ runs:
             ProxyCommand sh -c "aws ssm start-session --target %h --document-name AWS-StartSSHSession --parameters 'portNumber=%p'"
         EOF
           fi
+
+          # Keep the user's and system's SSH settings (host aliases, ProxyJump, defaults).
+          # ssh uses the first value it finds, so the options above still win.
+          cat <<'EOF'
+          Match all
+            Include ~/.ssh/config
+            Include /etc/ssh/ssh_config
+        EOF
         } > "$dir/config"
 
         if [[ -z "$known_hosts" && "$SSM_DEPLOY" != 'true' ]]; then
