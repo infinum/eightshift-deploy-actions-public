@@ -78,6 +78,9 @@ runs:
         ROLLBACK_NUMBER: ${{ inputs.ROLLBACK_NUMBER }}
         SERVER_PORT: ${{ inputs.SERVER_PORT }}
       run: |
+        trim() { local v="$1"; v="${v#"${v%%[![:space:]]*}"}"; v="${v%"${v##*[![:space:]]}"}"; printf '%s' "$v"; }
+        ROLLBACK_NUMBER="$(trim "$ROLLBACK_NUMBER")"
+        SERVER_PORT="$(trim "$SERVER_PORT")"
         if ! [[ "$ROLLBACK_NUMBER" =~ ^[1-9][0-9]*$ ]]; then
           echo "::error::ROLLBACK_NUMBER must be a positive whole number."
           exit 1
@@ -97,6 +100,8 @@ runs:
         SERVER_ROOT: ${{ inputs.SERVER_ROOT }}
         RELEASES_FOLDER: ${{ inputs.RELEASES_FOLDER }}
       run: |
+        trim() { local v="$1"; v="${v#"${v%%[![:space:]]*}"}"; v="${v%"${v##*[![:space:]]}"}"; printf '%s' "$v"; }
+        for v in ROLLBACK_NUMBER SERVER_PORT SERVER_USER SERVER_HOST SERVER_ROOT RELEASES_FOLDER; do printf -v "$v" '%s' "$(trim "${!v}")"; done
         root="${SERVER_ROOT}"; [[ "$root" == "~" ]] && root="."; root="${root#\~/}"
         {
           printf 'cd %q || exit 1\nparentDirectory=%q\nindex=%q\n' "$root" "$RELEASES_FOLDER" "$ROLLBACK_NUMBER"
@@ -138,4 +143,4 @@ runs:
           # Output success message
           echo "Rollback to ${parentDirectory}/${subdirectories[$adjustedIndex]} successful."
         EOF
-        } | ssh -p "$SERVER_PORT" -o StrictHostKeyChecking=no "$SERVER_USER@$SERVER_HOST" 'bash -s'
+        } | ssh -p "$SERVER_PORT" -o StrictHostKeyChecking=no -- "$SERVER_USER@$SERVER_HOST" 'bash -s'

@@ -77,6 +77,9 @@ runs:
         RELEASES_TO_KEEP: ${{ inputs.RELEASES_TO_KEEP }}
         SERVER_PORT: ${{ inputs.SERVER_PORT }}
       run: |
+        trim() { local v="$1"; v="${v#"${v%%[![:space:]]*}"}"; v="${v%"${v##*[![:space:]]}"}"; printf '%s' "$v"; }
+        RELEASES_TO_KEEP="$(trim "$RELEASES_TO_KEEP")"
+        SERVER_PORT="$(trim "$SERVER_PORT")"
         if ! [[ "$RELEASES_TO_KEEP" =~ ^[1-9][0-9]*$ ]]; then
           echo "::error::RELEASES_TO_KEEP must be a positive whole number."
           exit 1
@@ -96,6 +99,8 @@ runs:
         SERVER_ROOT: ${{ inputs.SERVER_ROOT }}
         RELEASES_FOLDER: ${{ inputs.RELEASES_FOLDER }}
       run: |
+        trim() { local v="$1"; v="${v#"${v%%[![:space:]]*}"}"; v="${v%"${v##*[![:space:]]}"}"; printf '%s' "$v"; }
+        for v in RELEASES_TO_KEEP SERVER_PORT SERVER_USER SERVER_HOST SERVER_ROOT RELEASES_FOLDER; do printf -v "$v" '%s' "$(trim "${!v}")"; done
         root="${SERVER_ROOT}"; [[ "$root" == "~" ]] && root="."; root="${root#\~/}"
         {
           printf 'cd %q || exit 1\nparentDirectory=%q\nindex=%q\n' "$root" "$RELEASES_FOLDER" "$RELEASES_TO_KEEP"
@@ -151,4 +156,4 @@ runs:
           done
 
         EOF
-        } | ssh -p "$SERVER_PORT" -o StrictHostKeyChecking=no "$SERVER_USER@$SERVER_HOST" 'bash -s'
+        } | ssh -p "$SERVER_PORT" -o StrictHostKeyChecking=no -- "$SERVER_USER@$SERVER_HOST" 'bash -s'
