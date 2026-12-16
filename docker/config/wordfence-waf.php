@@ -5,8 +5,9 @@
 if (
 	in_array($_SERVER['REQUEST_METHOD'] ?? '', ['GET', 'HEAD'], true)
 	&& ($_SERVER['QUERY_STRING'] ?? '') === ''
+	&& empty($_GET)
 	&& empty($_POST)
-	&& rtrim((string) parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH), '/') === '/wp-json/eightshift-utils/v1/knock-knock'
+	&& rtrim((string) strtok($_SERVER['REQUEST_URI'] ?? '', '?'), '/') === '/wp-json/eightshift-utils/v1/knock-knock'
 ) {
 	return true;
 }
