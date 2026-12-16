@@ -61,7 +61,7 @@ Documentation Docker:
 - [SSH - rollback](.github/actions/ssh/rollback)
 - [SSH - server deploy](.github/actions/ssh/server-deploy) - `POST_SYMLINK_COMMANDS` run on the server with `eval` and stdin closed, so `$VAR` and `$(...)` expand on the server, not on the runner (for example `$GITHUB_SHA` is empty there).
 - [SSH - server deploy - self-hosted runner](.github/actions/ssh/server-deploy-self-hosted-runner)
-- [SSH - setup](.github/actions/ssh/setup) - writes the job-scoped SSH config used by the other SSH actions. With `SERVER_KNOWN_HOSTS` set, only those host keys are trusted (`StrictHostKeyChecking yes`). Without it, the host key is not verified and a warning is printed.
+- [SSH - setup](.github/actions/ssh/setup) - writes the job-scoped SSH config used by the other SSH actions. With `SERVER_KNOWN_HOSTS` set, only those host keys are trusted (`StrictHostKeyChecking yes`). Without it, the host key is not verified (and a warning is printed when SSM is not used).
 
 ## Versioning
 

@@ -20,7 +20,7 @@ Point the website root to the `current` folder:
 root <path>/current;
 ```
 
-Block access to hidden files and folders, but keep `.well-known` reachable. The `.env` file lives in the web root, so it must never be served:
+Block access to hidden files and folders, but keep `.well-known` reachable. The `.env` file lives in the web root, so it must never be served. Place this block before any `location ~ \.php$` block, because nginx checks regex locations in file order:
 
 ```nginx
 location ~ /\.(?!well-known/) { deny all; }

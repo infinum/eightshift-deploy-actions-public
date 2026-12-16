@@ -28,11 +28,11 @@ Secret type: `Environment secret`.
 - `SERVER_HOST` - hostname to connect to the server.
 - `SERVER_PORT` - port to connect to the server.
 - `SERVER_ROOT` - path to the project on the server where the project will be deployed. (relative path from the location you are connecting to using the provided key, without leading and trailing slashes, eg. `www/test.com`)
-- `SERVER_KNOWN_HOSTS` - optional but recommended. The server's SSH host key, in `known_hosts` format. When it is set, the deploy only connects to a server that presents this key. When it is empty, the host key is not verified and the actions print a warning.
+- `SERVER_KNOWN_HOSTS` - optional but recommended. The server's SSH host key, in `known_hosts` format. When it is set, the deploy only connects to a server that presents this key. When it is empty, the host key is not verified. Without SSM, the actions also print a warning.
 
-  Generate it with `ssh-keyscan -p <port> <host>`. For a port other than 22, the lines must use the `[host]:port` form (`ssh-keyscan` prints them that way). Before you save it, check that the fingerprint matches the one on the server itself. Run `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` on the server and compare it with `ssh-keygen -lf` of the scanned line.
+  Generate it with `ssh-keyscan -t ed25519 -p <port> <host>`. For a port other than 22, the lines must use the `[host]:port` form (`ssh-keyscan` prints them that way). Before you save it, check the fingerprint. Print the fingerprint of the scanned key with `ssh-keyscan -t ed25519 -p <port> <host> | ssh-keygen -lf -` and compare it with the output of `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` run on the server.
 
-  When you connect through AWS SSM (`SERVER_HOST` is an instance ID such as `i-...` or `mi-...`), the known_hosts lines must be keyed by that instance ID, for example `i-0123456789abcdef0 ssh-ed25519 AAAA...`. Lines keyed by the server's DNS name do not match.
+  When you connect through AWS SSM (`SERVER_HOST` is an instance ID such as `i-...` or `mi-...`), the known_hosts lines must be keyed by that instance ID, for example `i-0123456789abcdef0 ssh-ed25519 AAAA...`. For a port other than 22, the entry is `[i-0123456789abcdef0]:<port>`. Lines keyed by the server's DNS name do not match.
 
   Only these lines are used for host-key checks. The runner's own `known_hosts` files are ignored. Update the secret when the server's host keys change.
 
@@ -65,7 +65,14 @@ You can generate the salts on the [WordPress Salt Generator](https://api.wordpre
 
 #### Rotating salts
 
-Rotating the salts does not end existing sessions, because the session tokens are stored in the database. A rollback also brings back the old salts, because they are part of the release. After you rotate the salts, run `wp user session destroy --all` on the server (add `--network` on multisite) to log everyone out.
+Rotating the salts invalidates the existing login cookies, but the stored session tokens stay in the database. A rollback brings back a release whose `.env` has the old salts, and that makes the old cookies valid again. When you rotate the salts, also destroy all sessions on the server:
+
+```bash
+wp user list --field=ID | xargs -n 1 wp user session destroy --all
+
+# multisite
+wp user list --network --field=ID | xargs -n 1 wp user session destroy --all
+```
 
 ### Other secrets
 
