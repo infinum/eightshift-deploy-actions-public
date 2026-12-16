@@ -71,12 +71,35 @@ runs:
       with:
         ssh-private-key: ${{ inputs.SERVER_SSH_KEY }}
 
+    - name: Validate inputs
+      shell: bash
+      env:
+        RELEASES_TO_KEEP: ${{ inputs.RELEASES_TO_KEEP }}
+        SERVER_PORT: ${{ inputs.SERVER_PORT }}
+      run: |
+        if ! [[ "$RELEASES_TO_KEEP" =~ ^[1-9][0-9]*$ ]]; then
+          echo "::error::RELEASES_TO_KEEP must be a positive whole number."
+          exit 1
+        fi
+        if ! [[ "$SERVER_PORT" =~ ^[0-9]{1,5}$ ]]; then
+          echo "::error::SERVER_PORT must be a numeric port (1 to 5 digits)."
+          exit 1
+        fi
+
     - name: Cleanup releases
       shell: bash
+      env:
+        RELEASES_TO_KEEP: ${{ inputs.RELEASES_TO_KEEP }}
+        SERVER_PORT: ${{ inputs.SERVER_PORT }}
+        SERVER_USER: ${{ inputs.SERVER_USER }}
+        SERVER_HOST: ${{ inputs.SERVER_HOST }}
+        SERVER_ROOT: ${{ inputs.SERVER_ROOT }}
+        RELEASES_FOLDER: ${{ inputs.RELEASES_FOLDER }}
       run: |
-        ssh -p ${{ inputs.SERVER_PORT }} -o StrictHostKeyChecking=no ${{ inputs.SERVER_USER }}@${{ inputs.SERVER_HOST }} "cd ${{ inputs.SERVER_ROOT }} && bash -s ${{ inputs.RELEASES_TO_KEEP }} ${{ inputs.RELEASES_FOLDER }}" <<'EOF'
-          parentDirectory="$2"
-          index="$1"
+        root="${SERVER_ROOT}"; [[ "$root" == "~" ]] && root="."; root="${root#\~/}"
+        {
+          printf 'cd %q || exit 1\nparentDirectory=%q\nindex=%q\n' "$root" "$RELEASES_FOLDER" "$RELEASES_TO_KEEP"
+          cat <<'EOF'
 
           # Ensure the directory exists.
           if [[ ! -d "$parentDirectory" ]]; then
@@ -128,4 +151,4 @@ runs:
           done
 
         EOF
-
+        } | ssh -p "$SERVER_PORT" -o StrictHostKeyChecking=no "$SERVER_USER@$SERVER_HOST" 'bash -s'
