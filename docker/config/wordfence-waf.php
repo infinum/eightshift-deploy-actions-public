@@ -7,6 +7,7 @@ if (
 	&& ($_SERVER['QUERY_STRING'] ?? '') === ''
 	&& empty($_GET)
 	&& empty($_POST)
+	&& !isset($_SERVER['HTTP_X_HTTP_METHOD_OVERRIDE'])
 	&& rtrim((string) strtok($_SERVER['REQUEST_URI'] ?? '', '?'), '/') === '/wp-json/eightshift-utils/v1/knock-knock'
 ) {
 	return true;

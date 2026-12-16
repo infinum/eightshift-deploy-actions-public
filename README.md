@@ -60,18 +60,22 @@ Documentation Docker:
 - [SSH - release cleanup](.github/actions/ssh/releases-cleanup)
 - [SSH - rollback](.github/actions/ssh/rollback)
 - [SSH - server deploy](.github/actions/ssh/server-deploy) - `POST_SYMLINK_COMMANDS` run on the server with `eval` and stdin closed, so `$VAR` and `$(...)` expand on the server, not on the runner (for example `$GITHUB_SHA` is empty there).
-- [SSH - server deploy - self-hosted runner](.github/actions/ssh/server-deploy-self-hosted-runner)
+- [SSH - server deploy - self-hosted runner](.github/actions/ssh/server-deploy-self-hosted-runner) - `POST_SYMLINK_COMMANDS` behave the same as in server deploy (run on the server with `eval`, so `$VAR` and `$(...)` expand there, not on the runner).
 - [SSH - setup](.github/actions/ssh/setup) - writes the job-scoped SSH config used by the other SSH actions. With `SERVER_KNOWN_HOSTS` set, only those host keys are trusted (`StrictHostKeyChecking yes`). Without it, the host key is not verified (and a warning is printed when SSM is not used).
 
 ## Versioning
 
-Reference the actions by a release tag (for example `@v1.2.3`), never by a branch such as `main`. A branch can change at any time, a tag is a fixed version. The workflow examples use `@main` only so they are easy to copy. Replace it with the release tag in your project.
+Reference the actions by a release tag (for example `@2.1.2`), never by a branch such as `main`. A branch can change at any time, a tag is a fixed version. The workflow examples carry the release tag they ship with, because they are rewritten at release time. Keep a tag when you copy them, never switch it to a branch.
 
-Release procedure: actions in this repository call each other, so before tagging, the nested refs are rewritten to the release tag with `sd`:
+Release procedure: actions and workflows in this repository call each other, so before tagging, the `@main` refs in `.github`, the workflow examples, `README.md` and `docs` are rewritten to the release tag with `rg` and `sd`:
 
 ```bash
-fd -e yml . .github/actions -x sd 'infinum/eightshift-deploy-actions-public/(\.github/actions/[^@\s]+)@[^\s]+' 'infinum/eightshift-deploy-actions-public/$1@<tag>'
+rg -l 'eightshift-deploy-actions-public/\.github/(actions|workflows)/[^@\s]+@main' .github workflow-examples README.md docs \
+  | xargs sd '(infinum/eightshift-deploy-actions-public/\.github/(?:actions|workflows)/[^@\s"]+)@main' '${1}@<tag>'
+fd -e yml . .github workflow-examples -x yq '.' {} > /dev/null
 ```
+
+The last line checks that every YAML file still parses.
 
 ## Protecting production
 
