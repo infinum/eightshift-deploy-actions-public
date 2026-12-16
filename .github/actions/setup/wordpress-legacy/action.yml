@@ -143,7 +143,7 @@ runs:
         wp config set "constants" 'file_exists($constantsPath) ? require_once($constantsPath) : ""' --raw --type="variable"
 
     - name: Install all plugins
-      uses: infinum/eightshift-deploy-actions-public/.github/actions/plugins/install@main
+      uses: infinum/eightshift-deploy-actions-public/.github/actions/plugins/install@2.2.0-rc.1
       with:
         WORDPRESS_GH_ACTIONS: ${{ inputs.WORDPRESS_GH_ACTIONS }}
         SETUP_FILE: ${{ inputs.SETUP_FILE }}

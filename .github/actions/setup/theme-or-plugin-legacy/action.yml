@@ -32,7 +32,7 @@ runs:
         tools: composer:v2
 
     - name: Install dependencies
-      uses: "infinum/eightshift-deploy-actions-public/.github/actions/set/composer-install@main"
+      uses: "infinum/eightshift-deploy-actions-public/.github/actions/set/composer-install@2.2.0-rc.1"
       with:
         PROJECT_PATH: ${{ inputs.PROJECT_PATH }}
         WORDPRESS_GH_ACTIONS: ${{ inputs.WORDPRESS_GH_ACTIONS }}
@@ -50,6 +50,6 @@ runs:
         bun run build
 
     - name: Post install cleanup - theme or plugin
-      uses: infinum/eightshift-deploy-actions-public/.github/actions/cleanup/project@main
+      uses: infinum/eightshift-deploy-actions-public/.github/actions/cleanup/project@2.2.0-rc.1
       with:
         PROJECT_PATH: ${{ inputs.PROJECT_PATH }}

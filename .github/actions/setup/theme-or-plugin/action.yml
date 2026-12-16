@@ -55,7 +55,7 @@ runs:
         tools: composer:v2
 
     - name: Install dependencies
-      uses: "infinum/eightshift-deploy-actions-public/.github/actions/set/composer-install@main"
+      uses: "infinum/eightshift-deploy-actions-public/.github/actions/set/composer-install@2.2.0-rc.1"
       if: inputs.USE_COMPOSER == 'true'
       with:
         PROJECT_PATH: ${{ inputs.PROJECT_PATH }}

@@ -73,7 +73,7 @@ runs:
         echo "NOW=$(date +'%Y%m%d%H%M%S')" >> "$GITHUB_OUTPUT"
 
     - name: Set up SSH
-      uses: infinum/eightshift-deploy-actions-public/.github/actions/ssh/setup@main
+      uses: infinum/eightshift-deploy-actions-public/.github/actions/ssh/setup@2.2.0-rc.1
       with:
         SERVER_SSH_KEY: ${{ inputs.SERVER_SSH_KEY }}
         SERVER_KNOWN_HOSTS: ${{ inputs.SERVER_KNOWN_HOSTS }}
@@ -137,7 +137,7 @@ runs:
         } | ssh -F "$RUNNER_TEMP/eightshift-ssh/config" -p "$SERVER_PORT" -- "$SERVER_USER@$SERVER_HOST" 'bash -s'
 
     - name: Cleanup old releases
-      uses: infinum/eightshift-deploy-actions-public/.github/actions/ssh/releases-cleanup@main
+      uses: infinum/eightshift-deploy-actions-public/.github/actions/ssh/releases-cleanup@2.2.0-rc.1
       with:
         RELEASES_TO_KEEP: ${{ inputs.RELEASES_TO_KEEP }}
         SERVER_SSH_KEY: ${{ inputs.SERVER_SSH_KEY }}

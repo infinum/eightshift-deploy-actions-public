@@ -16,7 +16,7 @@ jobs:
       fail-fast: false
     steps:
       - name: Node checks
-        uses: infinum/eightshift-deploy-actions-public/.github/actions/lint/node@main
+        uses: infinum/eightshift-deploy-actions-public/.github/actions/lint/node@2.2.0-rc.1
         with:
           PROJECT_PATH: wp-content/themes/<theme_name>
 
@@ -27,7 +27,7 @@ jobs:
       fail-fast: false
     steps:
       - name: Composer checks
-        uses: infinum/eightshift-deploy-actions-public/.github/actions/lint/composer@main
+        uses: infinum/eightshift-deploy-actions-public/.github/actions/lint/composer@2.2.0-rc.1
         with:
           PROJECT_PATH: wp-content/themes/<theme_name>
           WORDPRESS_GH_ACTIONS: ${{ secrets.WORDPRESS_GH_ACTIONS }}

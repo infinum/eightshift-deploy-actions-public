@@ -51,7 +51,7 @@ runs:
   using: composite
   steps:
     - name: Set up SSH
-      uses: infinum/eightshift-deploy-actions-public/.github/actions/ssh/setup@main
+      uses: infinum/eightshift-deploy-actions-public/.github/actions/ssh/setup@2.2.0-rc.1
       with:
         SERVER_SSH_KEY: ${{ inputs.SERVER_SSH_KEY }}
         SERVER_KNOWN_HOSTS: ${{ inputs.SERVER_KNOWN_HOSTS }}
