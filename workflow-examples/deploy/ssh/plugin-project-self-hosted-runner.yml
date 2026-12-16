@@ -46,25 +46,6 @@ jobs:
         with:
           WORDPRESS_GH_ACTIONS: ${{ secrets.WORDPRESS_GH_ACTIONS }}
 
-      - name: Setup custom secrets as environment variables
-        uses: infinum/eightshift-deploy-actions-public/.github/actions/set/env@main
-        with:
-          VARS: |
-            WORDPRESS_DB_NAME=${{ secrets.DB_NAME }}
-            WORDPRESS_DB_USER=${{ secrets.DB_USER }}
-            WORDPRESS_DB_PASSWORD=${{ secrets.DB_PASSWORD }}
-            WORDPRESS_DB_HOST=${{ secrets.DB_HOST }}
-            WORDPRESS_AUTH_KEY=${{ secrets.AUTH_KEY }}
-            WORDPRESS_SECURE_AUTH_KEY=${{ secrets.SECURE_AUTH_KEY }}
-            WORDPRESS_LOGGED_IN_KEY=${{ secrets.LOGGED_IN_KEY }}
-            WORDPRESS_NONCE_KEY=${{ secrets.NONCE_KEY }}
-            WORDPRESS_AUTH_SALT=${{ secrets.AUTH_SALT }}
-            WORDPRESS_SECURE_AUTH_SALT=${{ secrets.SECURE_AUTH_SALT }}
-            WORDPRESS_LOGGED_IN_SALT=${{ secrets.LOGGED_IN_SALT }}
-            WORDPRESS_NONCE_SALT=${{ secrets.NONCE_SALT }}
-            WORDPRESS_CACHE_KEY_SALT=${{ secrets.WP_CACHE_KEY_SALT }}
-            WP_ENVIRONMENT_TYPE=${{ needs.context.outputs.environment }}
-
       - name: Install all plugins
         uses: infinum/eightshift-deploy-actions-public/.github/actions/plugins/install@main
         with:
@@ -110,12 +91,13 @@ jobs:
 
       - name: Zip everything for deployment
         shell: bash
-        run: zip -rq release.zip .
+        run: zip -rq release.zip . -x '.env'
 
       - name: Upload release to artifacts
         uses: actions/upload-artifact@v7
         with:
           path: release.zip
+          retention-days: 1
 
   deploy:
     name: Deploy to the server
@@ -124,6 +106,26 @@ jobs:
     needs: [context, build-and-push]
     cancel-timeout-minutes: 5
     steps:
+      - name: Setup custom secrets as environment variables
+        uses: infinum/eightshift-deploy-actions-public/.github/actions/set/env@main
+        with:
+          OUTPUT_PATH: ${{ runner.temp }}/release.env
+          VARS: |
+            WORDPRESS_DB_NAME=${{ secrets.DB_NAME }}
+            WORDPRESS_DB_USER=${{ secrets.DB_USER }}
+            WORDPRESS_DB_PASSWORD=${{ secrets.DB_PASSWORD }}
+            WORDPRESS_DB_HOST=${{ secrets.DB_HOST }}
+            WORDPRESS_AUTH_KEY=${{ secrets.AUTH_KEY }}
+            WORDPRESS_SECURE_AUTH_KEY=${{ secrets.SECURE_AUTH_KEY }}
+            WORDPRESS_LOGGED_IN_KEY=${{ secrets.LOGGED_IN_KEY }}
+            WORDPRESS_NONCE_KEY=${{ secrets.NONCE_KEY }}
+            WORDPRESS_AUTH_SALT=${{ secrets.AUTH_SALT }}
+            WORDPRESS_SECURE_AUTH_SALT=${{ secrets.SECURE_AUTH_SALT }}
+            WORDPRESS_LOGGED_IN_SALT=${{ secrets.LOGGED_IN_SALT }}
+            WORDPRESS_NONCE_SALT=${{ secrets.NONCE_SALT }}
+            WORDPRESS_CACHE_KEY_SALT=${{ secrets.WP_CACHE_KEY_SALT }}
+            WP_ENVIRONMENT_TYPE=${{ needs.context.outputs.environment }}
+
       - name: Deploy to server
         uses: infinum/eightshift-deploy-actions-public/.github/actions/ssh/server-deploy-self-hosted-runner@main
         with:
@@ -133,6 +135,8 @@ jobs:
           SERVER_ROOT: ${{ secrets.SERVER_ROOT }}
           SERVER_PORT: ${{ secrets.SERVER_PORT }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ENV_FILE: ${{ runner.temp }}/release.env
+          SERVER_KNOWN_HOSTS: ${{ secrets.SERVER_KNOWN_HOSTS }}
 
   notify:
     name: Notify

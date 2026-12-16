@@ -42,6 +42,10 @@ inputs:
     type: string
     description: "Extra shell commands to run after the default symlinks (executed inside the same SSH session, working dir is SERVER_ROOT)"
     default: ""
+  ENV_FILE:
+    type: string
+    description: "Optional path on the runner to an env file. It is uploaded and installed as .env in the new release, so the secrets do not have to be part of the release artifact."
+    default: ""
 
 runs:
   using: composite
@@ -50,11 +54,17 @@ runs:
       shell: bash
       env:
         SERVER_PORT: ${{ inputs.SERVER_PORT }}
+        ENV_FILE: ${{ inputs.ENV_FILE }}
       run: |
         trim() { local v="$1"; v="${v#"${v%%[![:space:]]*}"}"; v="${v%"${v##*[![:space:]]}"}"; printf '%s' "$v"; }
         SERVER_PORT="$(trim "$SERVER_PORT")"
+        ENV_FILE="$(trim "$ENV_FILE")"
         if ! [[ "$SERVER_PORT" =~ ^[0-9]{1,5}$ ]]; then
           echo "::error::SERVER_PORT must be a numeric port (1 to 5 digits)."
+          exit 1
+        fi
+        if [ -n "$ENV_FILE" ] && { [ ! -f "$ENV_FILE" ] || [ ! -r "$ENV_FILE" ]; }; then
+          echo "::error::ENV_FILE '$ENV_FILE' not found."
           exit 1
         fi
 
@@ -83,11 +93,17 @@ runs:
         SERVER_USER: ${{ inputs.SERVER_USER }}
         SERVER_HOST: ${{ inputs.SERVER_HOST }}
         SERVER_ROOT: ${{ inputs.SERVER_ROOT }}
+        ENV_FILE: ${{ inputs.ENV_FILE }}
       run: |
         trim() { local v="$1"; v="${v#"${v%%[![:space:]]*}"}"; v="${v%"${v##*[![:space:]]}"}"; printf '%s' "$v"; }
-        for v in SERVER_PORT SERVER_USER SERVER_HOST SERVER_ROOT; do printf -v "$v" '%s' "$(trim "${!v}")"; done
+        for v in SERVER_PORT SERVER_USER SERVER_HOST SERVER_ROOT ENV_FILE; do printf -v "$v" '%s' "$(trim "${!v}")"; done
         root="${SERVER_ROOT}"; [[ "$root" == "~" ]] && root="."; root="${root#\~/}"
         rsync -avz -e "ssh -F '$RUNNER_TEMP/eightshift-ssh/config' -p $SERVER_PORT" -- ./artifact/release.zip "$SERVER_USER@$SERVER_HOST:$root"
+        if [ -n "$ENV_FILE" ]; then
+          # A relative path with a colon would be read as a remote host, so anchor it.
+          [[ "$ENV_FILE" == /* ]] || ENV_FILE="./$ENV_FILE"
+          rsync -az -e "ssh -F '$RUNNER_TEMP/eightshift-ssh/config' -p $SERVER_PORT" -- "$ENV_FILE" "$SERVER_USER@$SERVER_HOST:${root:+$root/}release.env"
+        fi
 
     - name: Symlink the new version
       shell: bash
@@ -99,12 +115,14 @@ runs:
         RELEASES_FOLDER: ${{ inputs.RELEASES_FOLDER }}
         NOW: ${{ steps.variablesSetup.outputs.NOW }}
         POST_SYMLINK_COMMANDS: ${{ inputs.POST_SYMLINK_COMMANDS }}
+        ENV_FILE: ${{ inputs.ENV_FILE }}
       run: |
         trim() { local v="$1"; v="${v#"${v%%[![:space:]]*}"}"; v="${v%"${v##*[![:space:]]}"}"; printf '%s' "$v"; }
-        for v in SERVER_PORT SERVER_USER SERVER_HOST SERVER_ROOT RELEASES_FOLDER NOW; do printf -v "$v" '%s' "$(trim "${!v}")"; done
+        for v in SERVER_PORT SERVER_USER SERVER_HOST SERVER_ROOT RELEASES_FOLDER NOW ENV_FILE; do printf -v "$v" '%s' "$(trim "${!v}")"; done
         root="${SERVER_ROOT}"; [[ "$root" == "~" ]] && root="."; root="${root#\~/}"
+        installEnv=0; [ -n "$ENV_FILE" ] && installEnv=1
         {
-          printf 'cd %q || exit 1\nreleasesFolder=%q\nnow=%q\npost=%q\n' "$root" "$RELEASES_FOLDER" "$NOW" "$POST_SYMLINK_COMMANDS"
+          printf 'cd %q || exit 1\nreleasesFolder=%q\nnow=%q\npost=%q\ninstallEnv=%q\n' "$root" "$RELEASES_FOLDER" "$NOW" "$POST_SYMLINK_COMMANDS" "$installEnv"
           cat <<'EOF'
           set -e
           mkdir -p "$releasesFolder"
@@ -112,6 +130,7 @@ runs:
           mkdir -p shared/languages
           mkdir -p shared/wflogs
           unzip -q release.zip -d "$releasesFolder/$now"
+          if [ "$installEnv" = 1 ]; then mv release.env "$releasesFolder/$now/.env"; fi
           rm -f release.zip
           rm -rf current
           ln -s "$releasesFolder/$now" current
@@ -135,3 +154,14 @@ runs:
         SERVER_ROOT: ${{ inputs.SERVER_ROOT }}
         SERVER_PORT: ${{ inputs.SERVER_PORT }}
         RELEASES_FOLDER: ${{ inputs.RELEASES_FOLDER }}
+
+    - name: Clean up runner files
+      if: always()
+      shell: bash
+      env:
+        ENV_FILE: ${{ inputs.ENV_FILE }}
+      run: |
+        trim() { local v="$1"; v="${v#"${v%%[![:space:]]*}"}"; v="${v%"${v##*[![:space:]]}"}"; printf '%s' "$v"; }
+        ENV_FILE="$(trim "$ENV_FILE")"
+        rm -rf artifact
+        if [ -n "$ENV_FILE" ]; then rm -f -- "$ENV_FILE"; fi
