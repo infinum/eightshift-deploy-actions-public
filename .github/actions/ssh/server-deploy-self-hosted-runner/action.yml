@@ -44,7 +44,7 @@ inputs:
     default: ""
   ENV_FILE:
     type: string
-    description: "Optional path on the runner to an env file. It is uploaded and installed as .env in the new release, so the secrets do not have to be part of the release artifact. The file is deleted from the runner after the deploy (also on failure), so point it at a temporary file, for example under ${{ runner.temp }}."
+    description: "Optional path on the runner to an env file. It is uploaded and installed as .env in the new release, so the secrets do not have to be part of the release artifact. The file is deleted from the runner after the deploy (also on failure), so point it at a temporary file, for example under `$RUNNER_TEMP`."
     default: ""
 
 runs:
