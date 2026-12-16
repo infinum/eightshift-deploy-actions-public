@@ -10,6 +10,10 @@ inputs:
     type: string
     description: 'Server SSH key'
     required: true
+  SERVER_KNOWN_HOSTS:
+    type: string
+    description: 'Optional known_hosts lines for the server, used to verify its SSH host key. Use the [host]:port form when the port is not 22. When empty, the host key is not verified.'
+    default: ""
   SERVER_USER:
     type: string
     description: 'Server used for deployment'
@@ -46,31 +50,14 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Configure AWS Credentials
-      if: ${{ inputs.SSM_DEPLOY == 'true' }}
-      uses: aws-actions/configure-aws-credentials@v6
+    - name: Set up SSH
+      uses: infinum/eightshift-deploy-actions-public/.github/actions/ssh/setup@main
       with:
-        role-to-assume: ${{ inputs.AWS_ROLE }}
-        aws-region: ${{ inputs.AWS_REGION }}
-
-    # Setup SSH configuration so deploy action connects to the instance over SSM proxy
-    - name: Setup ssh config for SSM
-      if: ${{ inputs.SSM_DEPLOY == 'true' }}
-      shell: bash
-      run: |
-        mkdir -p ~/.ssh
-        chmod 700 ~/.ssh
-        cat > ~/.ssh/config << 'EOF'
-        # SSH over Session Manager
-        host i-* mi-*
-          StrictHostKeyChecking no
-          ProxyCommand sh -c "aws ssm start-session --target %h --document-name AWS-StartSSHSession --parameters 'portNumber=%p'"
-        EOF
-
-    - name: Add server SSH key
-      uses: webfactory/ssh-agent@v0.10.0
-      with:
-        ssh-private-key: ${{ inputs.SERVER_SSH_KEY }}
+        SERVER_SSH_KEY: ${{ inputs.SERVER_SSH_KEY }}
+        SERVER_KNOWN_HOSTS: ${{ inputs.SERVER_KNOWN_HOSTS }}
+        SSM_DEPLOY: ${{ inputs.SSM_DEPLOY }}
+        AWS_REGION: ${{ inputs.AWS_REGION }}
+        AWS_ROLE: ${{ inputs.AWS_ROLE }}
 
     - name: Validate inputs
       shell: bash
@@ -143,4 +130,4 @@ runs:
           # Output success message
           echo "Rollback to ${parentDirectory}/${subdirectories[$adjustedIndex]} successful."
         EOF
-        } | ssh -p "$SERVER_PORT" -o StrictHostKeyChecking=no -- "$SERVER_USER@$SERVER_HOST" 'bash -s'
+        } | ssh -F "$RUNNER_TEMP/eightshift-ssh/config" -p "$SERVER_PORT" -- "$SERVER_USER@$SERVER_HOST" 'bash -s'

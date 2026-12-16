@@ -1,0 +1,79 @@
+name: Set up SSH for deployment
+description: 'Load the server SSH key and write the SSH config used by the SSH deployment actions'
+
+inputs:
+  SERVER_SSH_KEY:
+    type: string
+    description: 'Server SSH key'
+    required: true
+  SERVER_KNOWN_HOSTS:
+    type: string
+    description: 'Optional known_hosts lines for the server, used to verify its SSH host key. Use the [host]:port form when the port is not 22. When empty, the host key is not verified.'
+    default: ""
+  SSM_DEPLOY:
+    type: string
+    description: 'Use AWS SSM tunnel for deployment'
+    default: 'false'
+  AWS_REGION:
+    type: string
+    description: 'AWS region for SSM tunnel'
+    default: ""
+  AWS_ROLE:
+    type: string
+    description: 'AWS role for SSM tunnel'
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Configure AWS Credentials
+      if: ${{ inputs.SSM_DEPLOY == 'true' }}
+      uses: aws-actions/configure-aws-credentials@v6
+      with:
+        role-to-assume: ${{ inputs.AWS_ROLE }}
+        aws-region: ${{ inputs.AWS_REGION }}
+
+    - name: Add server SSH key
+      uses: webfactory/ssh-agent@v0.10.0
+      with:
+        ssh-private-key: ${{ inputs.SERVER_SSH_KEY }}
+
+    # Write an SSH config under RUNNER_TEMP. Callers pass it with `ssh -F`, so ~/.ssh is never touched.
+    - name: Write SSH config
+      shell: bash
+      env:
+        SERVER_KNOWN_HOSTS: ${{ inputs.SERVER_KNOWN_HOSTS }}
+        SSM_DEPLOY: ${{ inputs.SSM_DEPLOY == 'true' }}
+      run: |
+        umask 077
+        dir="$RUNNER_TEMP/eightshift-ssh"
+        mkdir -p "$dir"
+        chmod 700 "$dir"
+
+        # Strip \r and drop blank lines; an input with no non-blank line counts as empty.
+        known_hosts="$(printf '%s\n' "$SERVER_KNOWN_HOSTS" | tr -d '\r' | grep -v '^[[:space:]]*$' || true)"
+
+        {
+          echo 'Host *'
+          if [[ -n "$known_hosts" ]]; then
+            printf '%s\n' "$known_hosts" > "$dir/known_hosts"
+            echo '  StrictHostKeyChecking yes'
+            printf '  UserKnownHostsFile "%s"\n' "$dir/known_hosts"
+          else
+            rm -f "$dir/known_hosts"
+            echo '  StrictHostKeyChecking no'
+            echo '  UserKnownHostsFile /dev/null'
+          fi
+
+          if [[ "$SSM_DEPLOY" == 'true' ]]; then
+            cat <<'EOF'
+          # SSH over Session Manager
+          Host i-* mi-*
+            ProxyCommand sh -c "aws ssm start-session --target %h --document-name AWS-StartSSHSession --parameters 'portNumber=%p'"
+        EOF
+          fi
+        } > "$dir/config"
+
+        if [[ -z "$known_hosts" && "$SSM_DEPLOY" != 'true' ]]; then
+          echo "::warning::SERVER_KNOWN_HOSTS is not set, so the server's SSH host key is not verified. See docs/secrets/README-SSH.md."
+        fi
