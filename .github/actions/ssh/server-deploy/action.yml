@@ -58,13 +58,17 @@ runs:
       shell: bash
       env:
         SERVER_PORT: ${{ inputs.SERVER_PORT }}
+        SERVER_ROOT: ${{ inputs.SERVER_ROOT }}
+        RELEASES_FOLDER: ${{ inputs.RELEASES_FOLDER }}
+        RELEASES_TO_KEEP: ${{ inputs.RELEASES_TO_KEEP }}
       run: |
-        trim() { local v="$1"; v="${v#"${v%%[![:space:]]*}"}"; v="${v%"${v##*[![:space:]]}"}"; printf '%s' "$v"; }
-        SERVER_PORT="$(trim "$SERVER_PORT")"
-        if ! [[ "$SERVER_PORT" =~ ^[0-9]{1,5}$ ]]; then
-          echo "::error::SERVER_PORT must be a numeric port (1 to 5 digits)."
-          exit 1
-        fi
+        source "$GITHUB_ACTION_PATH/../lib/common.sh"
+        trim_vars SERVER_PORT SERVER_ROOT RELEASES_FOLDER RELEASES_TO_KEEP
+        require_port "$SERVER_PORT"
+        require_server_root "$SERVER_ROOT"
+        require_releases_folder "$RELEASES_FOLDER"
+        # releases-cleanup checks it too, but only after the new release is live.
+        require_count RELEASES_TO_KEEP "$RELEASES_TO_KEEP"
 
     - name: Setup variables
       id: variablesSetup
@@ -96,10 +100,10 @@ runs:
         SERVER_ROOT: ${{ inputs.SERVER_ROOT }}
         NOW: ${{ steps.variablesSetup.outputs.NOW }}
       run: |
-        trim() { local v="$1"; v="${v#"${v%%[![:space:]]*}"}"; v="${v%"${v##*[![:space:]]}"}"; printf '%s' "$v"; }
-        for v in SERVER_PORT SERVER_USER SERVER_HOST SERVER_ROOT; do printf -v "$v" '%s' "$(trim "${!v}")"; done
-        root="${SERVER_ROOT}"; [[ "$root" == "~" ]] && root="."; root="${root#\~/}"
-        rsync -avz -e "ssh -F '$RUNNER_TEMP/eightshift-ssh/config' -p $SERVER_PORT" -- "./$NOW.zip" "$SERVER_USER@$SERVER_HOST:$root"
+        source "$GITHUB_ACTION_PATH/../lib/common.sh"
+        trim_vars SERVER_PORT SERVER_USER SERVER_HOST SERVER_ROOT
+        root="$(remote_root "$SERVER_ROOT")"
+        rsync -avz -e "ssh -F '$ESHIFT_SSH_CONFIG' -p $SERVER_PORT" -- "./$NOW.zip" "$SERVER_USER@$SERVER_HOST:$root"
 
     - name: Symlink the new version
       shell: bash
@@ -112,9 +116,9 @@ runs:
         NOW: ${{ steps.variablesSetup.outputs.NOW }}
         POST_SYMLINK_COMMANDS: ${{ inputs.POST_SYMLINK_COMMANDS }}
       run: |
-        trim() { local v="$1"; v="${v#"${v%%[![:space:]]*}"}"; v="${v%"${v##*[![:space:]]}"}"; printf '%s' "$v"; }
-        for v in SERVER_PORT SERVER_USER SERVER_HOST SERVER_ROOT RELEASES_FOLDER NOW; do printf -v "$v" '%s' "$(trim "${!v}")"; done
-        root="${SERVER_ROOT}"; [[ "$root" == "~" ]] && root="."; root="${root#\~/}"
+        source "$GITHUB_ACTION_PATH/../lib/common.sh"
+        trim_vars SERVER_PORT SERVER_USER SERVER_HOST SERVER_ROOT RELEASES_FOLDER NOW
+        root="$(remote_root "$SERVER_ROOT")"
         {
           printf 'cd %q || exit 1\nreleasesFolder=%q\nnow=%q\npost=%q\n' "$root" "$RELEASES_FOLDER" "$NOW" "$POST_SYMLINK_COMMANDS"
           cat <<'EOF'
@@ -134,7 +138,7 @@ runs:
           # Run the extra commands with stdin closed, so they cannot read the rest of this script.
           eval "$post" </dev/null
         EOF
-        } | ssh -F "$RUNNER_TEMP/eightshift-ssh/config" -p "$SERVER_PORT" -- "$SERVER_USER@$SERVER_HOST" 'bash -s'
+        } | ssh -F "$ESHIFT_SSH_CONFIG" -p "$SERVER_PORT" -- "$SERVER_USER@$SERVER_HOST" 'bash -s'
 
     - name: Cleanup old releases
       uses: infinum/eightshift-deploy-actions-public/.github/actions/ssh/releases-cleanup@2.2.0-rc.1

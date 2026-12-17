@@ -64,18 +64,15 @@ runs:
       env:
         ROLLBACK_NUMBER: ${{ inputs.ROLLBACK_NUMBER }}
         SERVER_PORT: ${{ inputs.SERVER_PORT }}
+        SERVER_ROOT: ${{ inputs.SERVER_ROOT }}
+        RELEASES_FOLDER: ${{ inputs.RELEASES_FOLDER }}
       run: |
-        trim() { local v="$1"; v="${v#"${v%%[![:space:]]*}"}"; v="${v%"${v##*[![:space:]]}"}"; printf '%s' "$v"; }
-        ROLLBACK_NUMBER="$(trim "$ROLLBACK_NUMBER")"
-        SERVER_PORT="$(trim "$SERVER_PORT")"
-        if ! [[ "$ROLLBACK_NUMBER" =~ ^[1-9][0-9]*$ ]]; then
-          echo "::error::ROLLBACK_NUMBER must be a positive whole number."
-          exit 1
-        fi
-        if ! [[ "$SERVER_PORT" =~ ^[0-9]{1,5}$ ]]; then
-          echo "::error::SERVER_PORT must be a numeric port (1 to 5 digits)."
-          exit 1
-        fi
+        source "$GITHUB_ACTION_PATH/../lib/common.sh"
+        trim_vars ROLLBACK_NUMBER SERVER_PORT SERVER_ROOT RELEASES_FOLDER
+        require_count ROLLBACK_NUMBER "$ROLLBACK_NUMBER"
+        require_port "$SERVER_PORT"
+        require_server_root "$SERVER_ROOT"
+        require_releases_folder "$RELEASES_FOLDER"
 
     - name: Rollback release
       shell: bash
@@ -87,9 +84,9 @@ runs:
         SERVER_ROOT: ${{ inputs.SERVER_ROOT }}
         RELEASES_FOLDER: ${{ inputs.RELEASES_FOLDER }}
       run: |
-        trim() { local v="$1"; v="${v#"${v%%[![:space:]]*}"}"; v="${v%"${v##*[![:space:]]}"}"; printf '%s' "$v"; }
-        for v in ROLLBACK_NUMBER SERVER_PORT SERVER_USER SERVER_HOST SERVER_ROOT RELEASES_FOLDER; do printf -v "$v" '%s' "$(trim "${!v}")"; done
-        root="${SERVER_ROOT}"; [[ "$root" == "~" ]] && root="."; root="${root#\~/}"
+        source "$GITHUB_ACTION_PATH/../lib/common.sh"
+        trim_vars ROLLBACK_NUMBER SERVER_PORT SERVER_USER SERVER_HOST SERVER_ROOT RELEASES_FOLDER
+        root="$(remote_root "$SERVER_ROOT")"
         {
           printf 'cd %q || exit 1\nparentDirectory=%q\nindex=%q\n' "$root" "$RELEASES_FOLDER" "$ROLLBACK_NUMBER"
           cat <<'EOF'
@@ -125,9 +122,9 @@ runs:
 
           # Change the current symlink to the specified subdirectory
           rm -rf current
-          ln -s ${parentDirectory}/${subdirectories[$adjustedIndex]} current
+          ln -s "${parentDirectory}/${subdirectories[$adjustedIndex]}" current
 
           # Output success message
           echo "Rollback to ${parentDirectory}/${subdirectories[$adjustedIndex]} successful."
         EOF
-        } | ssh -F "$RUNNER_TEMP/eightshift-ssh/config" -p "$SERVER_PORT" -- "$SERVER_USER@$SERVER_HOST" 'bash -s'
+        } | ssh -F "$ESHIFT_SSH_CONFIG" -p "$SERVER_PORT" -- "$SERVER_USER@$SERVER_HOST" 'bash -s'

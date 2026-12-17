@@ -64,18 +64,15 @@ runs:
       env:
         RELEASES_TO_KEEP: ${{ inputs.RELEASES_TO_KEEP }}
         SERVER_PORT: ${{ inputs.SERVER_PORT }}
+        SERVER_ROOT: ${{ inputs.SERVER_ROOT }}
+        RELEASES_FOLDER: ${{ inputs.RELEASES_FOLDER }}
       run: |
-        trim() { local v="$1"; v="${v#"${v%%[![:space:]]*}"}"; v="${v%"${v##*[![:space:]]}"}"; printf '%s' "$v"; }
-        RELEASES_TO_KEEP="$(trim "$RELEASES_TO_KEEP")"
-        SERVER_PORT="$(trim "$SERVER_PORT")"
-        if ! [[ "$RELEASES_TO_KEEP" =~ ^[1-9][0-9]*$ ]]; then
-          echo "::error::RELEASES_TO_KEEP must be a positive whole number."
-          exit 1
-        fi
-        if ! [[ "$SERVER_PORT" =~ ^[0-9]{1,5}$ ]]; then
-          echo "::error::SERVER_PORT must be a numeric port (1 to 5 digits)."
-          exit 1
-        fi
+        source "$GITHUB_ACTION_PATH/../lib/common.sh"
+        trim_vars RELEASES_TO_KEEP SERVER_PORT SERVER_ROOT RELEASES_FOLDER
+        require_count RELEASES_TO_KEEP "$RELEASES_TO_KEEP"
+        require_port "$SERVER_PORT"
+        require_server_root "$SERVER_ROOT"
+        require_releases_folder "$RELEASES_FOLDER"
 
     - name: Cleanup releases
       shell: bash
@@ -87,9 +84,9 @@ runs:
         SERVER_ROOT: ${{ inputs.SERVER_ROOT }}
         RELEASES_FOLDER: ${{ inputs.RELEASES_FOLDER }}
       run: |
-        trim() { local v="$1"; v="${v#"${v%%[![:space:]]*}"}"; v="${v%"${v##*[![:space:]]}"}"; printf '%s' "$v"; }
-        for v in RELEASES_TO_KEEP SERVER_PORT SERVER_USER SERVER_HOST SERVER_ROOT RELEASES_FOLDER; do printf -v "$v" '%s' "$(trim "${!v}")"; done
-        root="${SERVER_ROOT}"; [[ "$root" == "~" ]] && root="."; root="${root#\~/}"
+        source "$GITHUB_ACTION_PATH/../lib/common.sh"
+        trim_vars RELEASES_TO_KEEP SERVER_PORT SERVER_USER SERVER_HOST SERVER_ROOT RELEASES_FOLDER
+        root="$(remote_root "$SERVER_ROOT")"
         {
           printf 'cd %q || exit 1\nparentDirectory=%q\nindex=%q\n' "$root" "$RELEASES_FOLDER" "$RELEASES_TO_KEEP"
           cat <<'EOF'
@@ -139,9 +136,9 @@ runs:
             fi
 
             echo "- $dir"
-            rm -rf ${parentDirectory}/${dir}
+            rm -rf -- "${parentDirectory}/${dir}"
             ((counter++))
           done
 
         EOF
-        } | ssh -F "$RUNNER_TEMP/eightshift-ssh/config" -p "$SERVER_PORT" -- "$SERVER_USER@$SERVER_HOST" 'bash -s'
+        } | ssh -F "$ESHIFT_SSH_CONFIG" -p "$SERVER_PORT" -- "$SERVER_USER@$SERVER_HOST" 'bash -s'

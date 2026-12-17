@@ -59,9 +59,9 @@ Documentation Docker:
 - [Slack - notification](.github/actions/slack-notification)
 - [SSH - release cleanup](.github/actions/ssh/releases-cleanup)
 - [SSH - rollback](.github/actions/ssh/rollback)
-- [SSH - server deploy](.github/actions/ssh/server-deploy) - `POST_SYMLINK_COMMANDS` run on the server with `eval` and stdin closed, so `$VAR` and `$(...)` expand on the server, not on the runner (for example `$GITHUB_SHA` is empty there).
+- [SSH - server deploy](.github/actions/ssh/server-deploy) - `POST_SYMLINK_COMMANDS` run on the server with `eval` and stdin closed, so `$VAR` and `$(...)` expand on the server, not on the runner (for example `$GITHUB_SHA` is empty there). `SERVER_ROOT` is no longer passed through a shell, so `~user/...` and `$VAR` are rejected instead of expanded (a leading `~/` still works); this applies to all SSH actions.
 - [SSH - server deploy - self-hosted runner](.github/actions/ssh/server-deploy-self-hosted-runner) - `POST_SYMLINK_COMMANDS` behave the same as in server deploy (run on the server with `eval`, so `$VAR` and `$(...)` expand there, not on the runner).
-- [SSH - setup](.github/actions/ssh/setup) - writes the job-scoped SSH config used by the other SSH actions. With `SERVER_KNOWN_HOSTS` set, only those host keys are trusted (`StrictHostKeyChecking yes`). Without it, the host key is not verified (and a warning is printed when SSM is not used).
+- [SSH - setup](.github/actions/ssh/setup) - writes the job-scoped SSH config used by the other SSH actions. With `SERVER_KNOWN_HOSTS` set, only those host keys are trusted (`StrictHostKeyChecking yes`; the runner's `known_hosts` files, SSHFP records in DNS and, on OpenSSH 8.5 and later, a `KnownHostsCommand` are ignored). Without it, the host key is not verified (and a warning is printed when SSM is not used).
 
 ## Versioning
 

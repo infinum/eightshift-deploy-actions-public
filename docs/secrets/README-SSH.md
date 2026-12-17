@@ -27,14 +27,14 @@ Secret type: `Environment secret`.
 - `SERVER_USER` - username to connect to the server.
 - `SERVER_HOST` - hostname to connect to the server.
 - `SERVER_PORT` - port to connect to the server.
-- `SERVER_ROOT` - path to the project on the server where the project will be deployed. (relative path from the location you are connecting to using the provided key, without leading and trailing slashes, eg. `www/test.com`)
+- `SERVER_ROOT` - path to the project on the server where the project will be deployed. (relative path from the location you are connecting to using the provided key, without leading and trailing slashes, eg. `www/test.com`). The path is used as written: a leading `~/` is allowed, but `~user`, `$VAR` and backticks are not expanded, and the actions stop with an error when the value contains them.
 - `SERVER_KNOWN_HOSTS` - optional but recommended. The server's SSH host key, in `known_hosts` format. When it is set, the deploy only connects to a server that presents this key. When it is empty, the host key is not verified. Without SSM, the actions also print a warning.
 
   Generate it with `ssh-keyscan -t ed25519 -p <port> <host>`. For a port other than 22, the lines must use the `[host]:port` form (`ssh-keyscan` prints them that way). Before you save it, check the fingerprint. Print the fingerprint of the scanned key with `ssh-keyscan -t ed25519 -p <port> <host> | ssh-keygen -lf -` and compare it with the output of `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` run on the server.
 
   When you connect through AWS SSM (`SERVER_HOST` is an instance ID such as `i-...` or `mi-...`), the known_hosts lines must be keyed by that instance ID, for example `i-0123456789abcdef0 ssh-ed25519 AAAA...`. For a port other than 22, the entry is `[i-0123456789abcdef0]:<port>`. Lines keyed by the server's DNS name do not match.
 
-  Only these lines are used for host-key checks. The runner's own `known_hosts` files are ignored. Update the secret when the server's host keys change.
+  Only these lines are trusted. The runner's own `known_hosts` files (`~/.ssh/known_hosts` and `/etc/ssh/ssh_known_hosts`) are ignored, and SSHFP records in DNS (`VerifyHostKeyDNS`) are not used. On OpenSSH 8.5 and later, a `KnownHostsCommand` from the runner's SSH config is ignored too; on older versions it still applies, so do not set one on a self-hosted runner. Update the secret when the server's host keys change.
 
 ### Database secrets
 

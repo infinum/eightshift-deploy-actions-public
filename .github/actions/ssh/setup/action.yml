@@ -45,8 +45,9 @@ runs:
         SERVER_KNOWN_HOSTS: ${{ inputs.SERVER_KNOWN_HOSTS }}
         SSM_DEPLOY: ${{ inputs.SSM_DEPLOY == 'true' }}
       run: |
+        source "$GITHUB_ACTION_PATH/../lib/common.sh"
         umask 077
-        dir="$RUNNER_TEMP/eightshift-ssh"
+        dir="$ESHIFT_SSH_DIR"
         mkdir -p "$dir"
         chmod 700 "$dir"
 
@@ -60,6 +61,13 @@ runs:
             echo '  StrictHostKeyChecking yes'
             printf '  UserKnownHostsFile "%s"\n' "$dir/known_hosts"
             echo '  GlobalKnownHostsFile /dev/null'
+            # Turn off the other ways ssh can trust a host key: SSHFP records in DNS and a
+            # KnownHostsCommand from the included configs. KnownHostsCommand needs OpenSSH 8.5+,
+            # and older versions stop on unknown options, so only write it when this ssh accepts it.
+            echo '  VerifyHostKeyDNS no'
+            if ssh -F /dev/null -G -o KnownHostsCommand=none localhost </dev/null >/dev/null 2>&1; then
+              echo '  KnownHostsCommand none'
+            fi
           else
             rm -f "$dir/known_hosts"
             echo '  StrictHostKeyChecking no'
