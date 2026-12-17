@@ -32,7 +32,7 @@ inputs:
     required: true
   RELEASES_FOLDER:
     type: string
-    description: 'Releases folder name'
+    description: 'Releases folder, relative to SERVER_ROOT. Letters, digits, `.`, `_` and `-`, with no path segment starting with `.` or `-`.'
     default: 'releases'
   SSM_DEPLOY:
     type: string
