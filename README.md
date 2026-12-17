@@ -80,15 +80,18 @@ Documentation Docker:
 
 Reference the actions by a release tag (for example `@2.1.2`), never by a branch such as `main`. A branch can change at any time, a tag is a fixed version. The workflow examples carry the release tag they ship with, because they are rewritten at release time. Keep a tag when you copy them, never switch it to a branch.
 
-Release procedure: actions and workflows in this repository call each other, so before tagging, the `@main` refs in `.github`, the workflow examples, `README.md` and `docs` are rewritten to the release tag with `rg` and `sd`:
+Release procedure: actions and workflows in this repository call each other, so before tagging, the refs to this repository's actions and workflows in `.github`, the workflow examples, `README.md` and `docs` are rewritten to the release tag with `rg` and `sd`. The command replaces whatever ref they carry: `@main`, a release candidate such as `@2.2.0-rc.1`, or the previous release. Set `tag` to the new release tag:
 
 ```bash
-rg -l 'eightshift-deploy-actions-public/\.github/(actions|workflows)/[^@\s]+@main' .github workflow-examples README.md docs \
-  | xargs sd '(infinum/eightshift-deploy-actions-public/\.github/(?:actions|workflows)/[^@\s"]+)@main' '${1}@<tag>'
+tag=2.2.0
+rg -l 'eightshift-deploy-actions-public/\.github/(actions|workflows)/[^@\s]+@' .github workflow-examples README.md docs \
+  | xargs sd '(infinum/eightshift-deploy-actions-public/\.github/(?:actions|workflows)/[^@\s"]+)@[^\s"]+' "\${1}@$tag"
+rg -o --no-filename 'eightshift-deploy-actions-public/\.github/(actions|workflows)/[^@\s]+@[^\s"]+' .github workflow-examples README.md docs \
+  | rg -v "@$tag\$" || echo "All refs point at $tag."
 fd -e yml . .github workflow-examples -x yq '.' {} > /dev/null
 ```
 
-The last line checks that every YAML file still parses.
+The third command lists any ref that still points elsewhere, and the last line checks that every YAML file still parses.
 
 ## Protecting production
 
