@@ -58,10 +58,16 @@ require_releases_folder() {
 }
 
 # SERVER_ROOT reaches the server as a literal path, so shell syntax in it would not expand there.
+# An empty path would leave the remote shell in the user's home, and a leading "-" would be read
+# as a cd option, so both are rejected after remote_root has dropped a leading "~/".
 # The value is a secret, so it is never printed.
 require_server_root() {
-	local tilde_user='^~[^/]'
+	local tilde_user='^~[^/]' root
 	if [[ "$1" == *[\$\`]* || "$1" =~ $tilde_user ]]; then
 		fail "SERVER_ROOT must be a plain path such as www/test.com, ~/www/test.com or /var/www/test.com. \$VAR, backticks and ~user are not expanded."
+	fi
+	root="$(remote_root "$1")"
+	if [[ -z "$root" || "$root" == -* ]]; then
+		fail "SERVER_ROOT is empty or starts with '-'. Set it to the project path, or to ~ for the SSH user's home directory."
 	fi
 }

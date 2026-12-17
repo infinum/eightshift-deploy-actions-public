@@ -105,7 +105,7 @@ runs:
         if [ -n "$ENV_FILE" ]; then
           # A relative path with a colon would be read as a remote host, so anchor it.
           [[ "$ENV_FILE" == /* ]] || ENV_FILE="./$ENV_FILE"
-          rsync -az -e "ssh -F '$EIGHTSHIFT_SSH_CONFIG' -p $SERVER_PORT" -- "$ENV_FILE" "$SERVER_USER@$SERVER_HOST:${root:+$root/}release.env"
+          rsync -az -e "ssh -F '$EIGHTSHIFT_SSH_CONFIG' -p $SERVER_PORT" -- "$ENV_FILE" "$SERVER_USER@$SERVER_HOST:$root/release.env"
         fi
 
     - name: Symlink the new version
