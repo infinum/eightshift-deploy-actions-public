@@ -127,4 +127,4 @@ runs:
           # Output success message
           echo "Rollback to ${parentDirectory}/${subdirectories[$adjustedIndex]} successful."
         EOF
-        } | ssh -F "$ESHIFT_SSH_CONFIG" -p "$SERVER_PORT" -- "$SERVER_USER@$SERVER_HOST" 'bash -s'
+        } | ssh -F "$EIGHTSHIFT_SSH_CONFIG" -p "$SERVER_PORT" -- "$SERVER_USER@$SERVER_HOST" 'bash -s'

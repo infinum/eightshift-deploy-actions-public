@@ -103,7 +103,7 @@ runs:
         source "$GITHUB_ACTION_PATH/../lib/common.sh"
         trim_vars SERVER_PORT SERVER_USER SERVER_HOST SERVER_ROOT
         root="$(remote_root "$SERVER_ROOT")"
-        rsync -avz -e "ssh -F '$ESHIFT_SSH_CONFIG' -p $SERVER_PORT" -- "./$NOW.zip" "$SERVER_USER@$SERVER_HOST:$root"
+        rsync -avz -e "ssh -F '$EIGHTSHIFT_SSH_CONFIG' -p $SERVER_PORT" -- "./$NOW.zip" "$SERVER_USER@$SERVER_HOST:$root"
 
     - name: Symlink the new version
       shell: bash
@@ -138,7 +138,7 @@ runs:
           # Run the extra commands with stdin closed, so they cannot read the rest of this script.
           eval "$post" </dev/null
         EOF
-        } | ssh -F "$ESHIFT_SSH_CONFIG" -p "$SERVER_PORT" -- "$SERVER_USER@$SERVER_HOST" 'bash -s'
+        } | ssh -F "$EIGHTSHIFT_SSH_CONFIG" -p "$SERVER_PORT" -- "$SERVER_USER@$SERVER_HOST" 'bash -s'
 
     - name: Cleanup old releases
       uses: infinum/eightshift-deploy-actions-public/.github/actions/ssh/releases-cleanup@2.2.0-rc.1

@@ -101,11 +101,11 @@ runs:
         source "$GITHUB_ACTION_PATH/../lib/common.sh"
         trim_vars SERVER_PORT SERVER_USER SERVER_HOST SERVER_ROOT ENV_FILE
         root="$(remote_root "$SERVER_ROOT")"
-        rsync -avz -e "ssh -F '$ESHIFT_SSH_CONFIG' -p $SERVER_PORT" -- ./artifact/release.zip "$SERVER_USER@$SERVER_HOST:$root"
+        rsync -avz -e "ssh -F '$EIGHTSHIFT_SSH_CONFIG' -p $SERVER_PORT" -- ./artifact/release.zip "$SERVER_USER@$SERVER_HOST:$root"
         if [ -n "$ENV_FILE" ]; then
           # A relative path with a colon would be read as a remote host, so anchor it.
           [[ "$ENV_FILE" == /* ]] || ENV_FILE="./$ENV_FILE"
-          rsync -az -e "ssh -F '$ESHIFT_SSH_CONFIG' -p $SERVER_PORT" -- "$ENV_FILE" "$SERVER_USER@$SERVER_HOST:${root:+$root/}release.env"
+          rsync -az -e "ssh -F '$EIGHTSHIFT_SSH_CONFIG' -p $SERVER_PORT" -- "$ENV_FILE" "$SERVER_USER@$SERVER_HOST:${root:+$root/}release.env"
         fi
 
     - name: Symlink the new version
@@ -144,7 +144,7 @@ runs:
           # Run the extra commands with stdin closed, so they cannot read the rest of this script.
           eval "$post" </dev/null
         EOF
-        } | ssh -F "$ESHIFT_SSH_CONFIG" -p "$SERVER_PORT" -- "$SERVER_USER@$SERVER_HOST" 'bash -s'
+        } | ssh -F "$EIGHTSHIFT_SSH_CONFIG" -p "$SERVER_PORT" -- "$SERVER_USER@$SERVER_HOST" 'bash -s'
 
     - name: Cleanup old releases
       uses: infinum/eightshift-deploy-actions-public/.github/actions/ssh/releases-cleanup@2.2.0-rc.1

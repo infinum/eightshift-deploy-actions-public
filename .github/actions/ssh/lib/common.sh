@@ -4,9 +4,9 @@
 # It only defines variables and functions; loading it runs nothing else.
 
 # Job-scoped SSH directory and config. ssh/setup writes them, the other actions pass the config to `ssh -F`.
-ESHIFT_SSH_DIR="$RUNNER_TEMP/eightshift-ssh"
+EIGHTSHIFT_SSH_DIR="$RUNNER_TEMP/eightshift-ssh"
 # shellcheck disable=SC2034 # Used by the steps that source this file.
-ESHIFT_SSH_CONFIG="$ESHIFT_SSH_DIR/config"
+EIGHTSHIFT_SSH_CONFIG="$EIGHTSHIFT_SSH_DIR/config"
 
 # Print the value without leading and trailing whitespace.
 trim() {

@@ -47,7 +47,7 @@ runs:
       run: |
         source "$GITHUB_ACTION_PATH/../lib/common.sh"
         umask 077
-        dir="$ESHIFT_SSH_DIR"
+        dir="$EIGHTSHIFT_SSH_DIR"
         mkdir -p "$dir"
         chmod 700 "$dir"
 
