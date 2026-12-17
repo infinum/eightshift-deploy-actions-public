@@ -57,12 +57,12 @@ jobs:
     timeout-minutes: ${{ inputs.TIMEOUT_MINUTES }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           ref: ${{ inputs.GIT_REF }}
 
       - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v6
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
@@ -71,14 +71,14 @@ jobs:
 
       - name: Update image in task definition
         id: render-task-def
-        uses: aws-actions/amazon-ecs-render-task-definition@v1.8.4
+        uses: aws-actions/amazon-ecs-render-task-definition@77954e213ba1f9f9cb016b86a1d4f6fcdea0d57e # v1.8.4
         with:
           task-definition: ${{ inputs.TASK_DEF_PATH }}
           container-name: ${{ inputs.CONTAINER_NAME }}
           image: ${{ inputs.IMAGE_URI }}
 
       - name: Deploy task definition to ECS
-        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        uses: aws-actions/amazon-ecs-deploy-task-definition@a00d4d57ac0de1a99b39fe469f3d898d38717c2b # v2.6.4
         with:
           task-definition: ${{ steps.render-task-def.outputs.task-definition }}
           service: ${{ inputs.ECS_SERVICE }}

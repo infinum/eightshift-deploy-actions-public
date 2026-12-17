@@ -27,6 +27,11 @@ inputs:
     type: string
     description: "GitHub PAT token for the WordPress repository deployment"
     required: false
+  BUN_VERSION:
+    type: string
+    description: "Bun version to install"
+    required: false
+    default: "latest"
 
 runs:
   using: composite
@@ -39,19 +44,19 @@ runs:
         rm -rf ${{ inputs.ROOT_PATH }}/${{ inputs.SUBMODULE_PATH }}
 
     - name: Install Bun
-      uses: oven-sh/setup-bun@v2
+      uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       with:
-        bun-version: latest
+        bun-version: ${{ inputs.BUN_VERSION }}
 
     - name: PHP setup
-      uses: shivammathur/setup-php@v2
+      uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
       with:
         php-version: ${{ inputs.PHP_VERSION }}
         coverage: none
         tools: composer:v2
 
     - name: Install dependencies
-      uses: "infinum/eightshift-deploy-actions-public/.github/actions/set/composer-install@main"
+      uses: "infinum/eightshift-deploy-actions-public/.github/actions/set/composer-install@2.2.0-rc.1"
       with:
         PROJECT_PATH: ${{ inputs.PROJECT_PATH }}
         WORDPRESS_GH_ACTIONS: ${{ inputs.WORDPRESS_GH_ACTIONS }}
@@ -64,6 +69,6 @@ runs:
         bun run build
 
     - name: Post install cleanup - theme from submodule
-      uses: infinum/eightshift-deploy-actions-public/.github/actions/cleanup/project@main
+      uses: infinum/eightshift-deploy-actions-public/.github/actions/cleanup/project@2.2.0-rc.1
       with:
         PROJECT_PATH: ${{ inputs.PROJECT_PATH }}

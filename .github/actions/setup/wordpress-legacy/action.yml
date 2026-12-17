@@ -96,10 +96,11 @@ runs:
   using: composite
   steps:
     - name: Checkout the project repo
-      uses: actions/checkout@v6
+      uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       with:
         token: ${{ inputs.WORDPRESS_GH_ACTIONS }}
         submodules: true
+        persist-credentials: false
 
     - name: Setup variables
       id: variablesSetup
@@ -108,7 +109,7 @@ runs:
         echo "CORE_VERSION=$(cat ${{ inputs.SETUP_FILE }} | jq -r '.core')" >> "$GITHUB_OUTPUT"
 
     - name: Setup PHP
-      uses: shivammathur/setup-php@v2
+      uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
       with:
         php-version: ${{ inputs.PHP_VERSION }}
         coverage: none
@@ -142,7 +143,7 @@ runs:
         wp config set "constants" 'file_exists($constantsPath) ? require_once($constantsPath) : ""' --raw --type="variable"
 
     - name: Install all plugins
-      uses: infinum/eightshift-deploy-actions-public/.github/actions/plugins/install@main
+      uses: infinum/eightshift-deploy-actions-public/.github/actions/plugins/install@2.2.0-rc.1
       with:
         WORDPRESS_GH_ACTIONS: ${{ inputs.WORDPRESS_GH_ACTIONS }}
         SETUP_FILE: ${{ inputs.SETUP_FILE }}

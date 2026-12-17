@@ -32,14 +32,14 @@ runs:
   using: composite
   steps:
     - name: Install plugins core
-      uses: infinum/eightshift-deploy-actions-public/.github/actions/plugins/install-core@main
+      uses: infinum/eightshift-deploy-actions-public/.github/actions/plugins/install-core@2.2.0-rc.1
       with:
         WORDPRESS_GH_ACTIONS: ${{ inputs.WORDPRESS_GH_ACTIONS }}
         SETUP_FILE: ${{ inputs.SETUP_FILE }}
         OUTPUT_PATH: ${{ inputs.OUTPUT_PATH }}
 
     - name: Install plugins paid
-      uses: infinum/eightshift-deploy-actions-public/.github/actions/plugins/install-paid@main
+      uses: infinum/eightshift-deploy-actions-public/.github/actions/plugins/install-paid@2.2.0-rc.1
       with:
         WORDPRESS_GH_ACTIONS: ${{ inputs.WORDPRESS_GH_ACTIONS }}
         SETUP_FILE: ${{ inputs.SETUP_FILE }}
@@ -48,7 +48,7 @@ runs:
         GITHUB_REPO: ${{ inputs.PLUGINS_PAID_GITHUB_REPO }}
 
     - name: Install plugins eightshift
-      uses: infinum/eightshift-deploy-actions-public/.github/actions/plugins/install-eightshift@main
+      uses: infinum/eightshift-deploy-actions-public/.github/actions/plugins/install-eightshift@2.2.0-rc.1
       with:
         WORDPRESS_GH_ACTIONS: ${{ inputs.PLUGINS_EIGHTSHIFT_GITHUB_ACTIONS || inputs.WORDPRESS_GH_ACTIONS }}
         SETUP_FILE: ${{ inputs.SETUP_FILE }}

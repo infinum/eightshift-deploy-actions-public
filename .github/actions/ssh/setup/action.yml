@@ -1,0 +1,96 @@
+name: Set up SSH for deployment
+description: 'Load the server SSH key and write the SSH config used by the SSH deployment actions'
+
+inputs:
+  SERVER_SSH_KEY:
+    type: string
+    description: 'Server SSH key'
+    required: true
+  SERVER_KNOWN_HOSTS:
+    type: string
+    description: 'Optional known_hosts lines for the server, used to verify its SSH host key. Use the [host]:port form when the port is not 22. When empty, the host key is not verified.'
+    default: ""
+  SSM_DEPLOY:
+    type: string
+    description: 'Use AWS SSM tunnel for deployment'
+    default: 'false'
+  AWS_REGION:
+    type: string
+    description: 'AWS region for SSM tunnel'
+    default: ""
+  AWS_ROLE:
+    type: string
+    description: 'AWS role for SSM tunnel'
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Configure AWS Credentials
+      if: ${{ inputs.SSM_DEPLOY == 'true' }}
+      uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+      with:
+        role-to-assume: ${{ inputs.AWS_ROLE }}
+        aws-region: ${{ inputs.AWS_REGION }}
+
+    - name: Add server SSH key
+      uses: webfactory/ssh-agent@e83874834305fe9a4a2997156cb26c5de65a8555 # v0.10.0
+      with:
+        ssh-private-key: ${{ inputs.SERVER_SSH_KEY }}
+
+    # Write an SSH config under RUNNER_TEMP. Callers pass it with `ssh -F`, so ~/.ssh is never touched.
+    - name: Write SSH config
+      shell: bash
+      env:
+        SERVER_KNOWN_HOSTS: ${{ inputs.SERVER_KNOWN_HOSTS }}
+        SSM_DEPLOY: ${{ inputs.SSM_DEPLOY == 'true' }}
+      run: |
+        source "$GITHUB_ACTION_PATH/../lib/common.sh"
+        umask 077
+        dir="$EIGHTSHIFT_SSH_DIR"
+        mkdir -p "$dir"
+        chmod 700 "$dir"
+
+        # Strip \r and drop blank lines; an input with no non-blank line counts as empty.
+        known_hosts="$(printf '%s\n' "$SERVER_KNOWN_HOSTS" | tr -d '\r' | grep -v '^[[:space:]]*$' || true)"
+
+        {
+          echo 'Host *'
+          if [[ -n "$known_hosts" ]]; then
+            printf '%s\n' "$known_hosts" > "$dir/known_hosts"
+            echo '  StrictHostKeyChecking yes'
+            printf '  UserKnownHostsFile "%s"\n' "$dir/known_hosts"
+            echo '  GlobalKnownHostsFile /dev/null'
+            # Turn off the other ways ssh can trust a host key: SSHFP records in DNS and a
+            # KnownHostsCommand from the included configs. KnownHostsCommand needs OpenSSH 8.5+,
+            # and older versions stop on unknown options, so only write it when this ssh accepts it.
+            echo '  VerifyHostKeyDNS no'
+            if ssh -F /dev/null -G -o KnownHostsCommand=none localhost </dev/null >/dev/null 2>&1; then
+              echo '  KnownHostsCommand none'
+            fi
+          else
+            rm -f "$dir/known_hosts"
+            echo '  StrictHostKeyChecking no'
+            echo '  UserKnownHostsFile /dev/null'
+          fi
+
+          if [[ "$SSM_DEPLOY" == 'true' ]]; then
+            cat <<'EOF'
+          # SSH over Session Manager
+          Host i-* mi-*
+            ProxyCommand sh -c "aws ssm start-session --target %h --document-name AWS-StartSSHSession --parameters 'portNumber=%p'"
+        EOF
+          fi
+
+          # Keep the user's and system's SSH settings (host aliases, ProxyJump, defaults).
+          # ssh uses the first value it finds, so the options above still win.
+          cat <<'EOF'
+          Match all
+            Include ~/.ssh/config
+            Include /etc/ssh/ssh_config
+        EOF
+        } > "$dir/config"
+
+        if [[ -z "$known_hosts" && "$SSM_DEPLOY" != 'true' ]]; then
+          echo "::warning::SERVER_KNOWN_HOSTS is not set, so the server's SSH host key is not verified. See docs/secrets/README-SSH.md."
+        fi

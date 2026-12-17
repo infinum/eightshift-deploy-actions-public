@@ -30,6 +30,7 @@ concurrency:
 jobs:
   context:
     name: Setup context - ${{ inputs.ENVIRONMENT != '' && inputs.ENVIRONMENT || 'staging' }}
+    if: inputs.ENVIRONMENT != 'production' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: ${{ inputs.ENVIRONMENT != '' && inputs.ENVIRONMENT || 'staging' }}
     outputs:
@@ -59,18 +60,18 @@ jobs:
     needs: [context]
     steps:
       - name: Checkout the project repo
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           token: ${{ secrets.WORDPRESS_GH_ACTIONS }}
           submodules: recursive
 
       - name: Install all plugins
-        uses: infinum/eightshift-deploy-actions-public/.github/actions/plugins/install@main
+        uses: infinum/eightshift-deploy-actions-public/.github/actions/plugins/install@2.2.0-rc.1
         with:
           WORDPRESS_GH_ACTIONS: ${{ secrets.WORDPRESS_GH_ACTIONS }}
 
       - name: Install theme from submodule
-        uses: infinum/eightshift-deploy-actions-public/.github/actions/setup/theme-from-submodule@main
+        uses: infinum/eightshift-deploy-actions-public/.github/actions/setup/theme-from-submodule@2.2.0-rc.1
         with:
           ROOT_PATH: $GITHUB_WORKSPACE
           PROJECT_PATH: wp-content/themes/<theme_name>
@@ -79,23 +80,23 @@ jobs:
           WORDPRESS_GH_ACTIONS: ${{ secrets.WORDPRESS_GH_ACTIONS }}
 
       - name: Update version number
-        uses: infinum/eightshift-deploy-actions-public/.github/actions/set/version-theme@main
+        uses: infinum/eightshift-deploy-actions-public/.github/actions/set/version-theme@2.2.0-rc.1
         with:
           PROJECT_PATH: wp-content/themes/<theme_name>
 
       - name: Post install cleanup - root
-        uses: infinum/eightshift-deploy-actions-public/.github/actions/cleanup/root@main
+        uses: infinum/eightshift-deploy-actions-public/.github/actions/cleanup/root@2.2.0-rc.1
 
       - name: Post install cleanup - project
-        uses: infinum/eightshift-deploy-actions-public/.github/actions/cleanup/project@main
+        uses: infinum/eightshift-deploy-actions-public/.github/actions/cleanup/project@2.2.0-rc.1
         with:
           PROJECT_PATH: wp-content/themes/<theme_name>
 
       - name: Setup correct folder/file permissions
-        uses: infinum/eightshift-deploy-actions-public/.github/actions/set/permissions@main
+        uses: infinum/eightshift-deploy-actions-public/.github/actions/set/permissions@2.2.0-rc.1
 
       - name: Build and push Docker image
-        uses: infinum/eightshift-deploy-actions-public/.github/actions/docker/build-push@main
+        uses: infinum/eightshift-deploy-actions-public/.github/actions/docker/build-push@2.2.0-rc.1
         with:
           CLOUD: "aws"
           TAGS: "${{ needs.context.outputs.aws_ecr_uri }}:${{ github.sha }}"
@@ -108,7 +109,7 @@ jobs:
   deploy:
     name: Deploy
     needs: [context, build-and-push]
-    uses: infinum/eightshift-deploy-actions-public/.github/workflows/deploy-ecs-task-definition.yml@main
+    uses: infinum/eightshift-deploy-actions-public/.github/workflows/deploy-ecs-task-definition.yml@2.2.0-rc.1
     with:
       GIT_REF: ${{ github.ref }}
       IMAGE_URI: ${{ needs.context.outputs.aws_ecr_uri }}:${{ github.sha }}
@@ -127,6 +128,6 @@ jobs:
     needs: [context, build-and-push, deploy]
     steps:
       - name: Notify
-        uses: infinum/eightshift-deploy-actions-public/.github/actions/slack-notification@main
+        uses: infinum/eightshift-deploy-actions-public/.github/actions/slack-notification@2.2.0-rc.1
         with:
           SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}

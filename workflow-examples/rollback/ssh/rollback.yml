@@ -27,6 +27,7 @@ concurrency:
 jobs:
   context:
     name: Setup context - ${{ inputs.ENVIRONMENT != '' && inputs.ENVIRONMENT || 'staging' }}
+    if: inputs.ENVIRONMENT != 'production' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: ${{ inputs.ENVIRONMENT != '' && inputs.ENVIRONMENT || 'staging' }}
     outputs:
@@ -38,10 +39,12 @@ jobs:
 
   rollback:
     name: Rollback
+    runs-on: ubuntu-latest
+    environment: ${{ needs.context.outputs.environment }}
     needs: [context]
     steps:
       - name: Rollback release
-        uses: infinum/eightshift-deploy-actions-public/.github/actions/ssh/rollback@main
+        uses: infinum/eightshift-deploy-actions-public/.github/actions/ssh/rollback@2.2.0-rc.1
         with:
           ROLLBACK_NUMBER: ${{ github.event.inputs.ROLLBACK_NUMBER }}
           SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
@@ -49,6 +52,7 @@ jobs:
           SERVER_HOST: ${{ secrets.SERVER_HOST }}
           SERVER_ROOT: ${{ secrets.SERVER_ROOT }}
           SERVER_PORT: ${{ secrets.SERVER_PORT }}
+          SERVER_KNOWN_HOSTS: ${{ secrets.SERVER_KNOWN_HOSTS }}
           SSM_DEPLOY: true
           AWS_REGION: ${{ secrets.AWS_REGION }}
           AWS_ROLE: ${{ secrets.AWS_ROLE }}
@@ -60,6 +64,6 @@ jobs:
     needs: [context, rollback]
     steps:
       - name: Notify
-        uses: infinum/eightshift-deploy-actions-public/.github/actions/slack-notification@main
+        uses: infinum/eightshift-deploy-actions-public/.github/actions/slack-notification@2.2.0-rc.1
         with:
           SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}

@@ -10,6 +10,10 @@ inputs:
     type: string
     description: 'Server SSH key'
     required: true
+  SERVER_KNOWN_HOSTS:
+    type: string
+    description: 'Optional known_hosts lines for the server, used to verify its SSH host key. Use the [host]:port form when the port is not 22. When empty, the host key is not verified.'
+    default: ""
   SERVER_USER:
     type: string
     description: 'Server used for deployment'
@@ -28,7 +32,7 @@ inputs:
     required: true
   RELEASES_FOLDER:
     type: string
-    description: 'Releases folder name'
+    description: 'Releases folder, relative to SERVER_ROOT. Letters, digits, `.`, `_` and `-`, with no path segment starting with `.` or `-`.'
     default: 'releases'
   SSM_DEPLOY:
     type: string
@@ -46,37 +50,46 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Configure AWS Credentials
-      if:  ${{ inputs.SSM_DEPLOY == 'true' }}
-      uses: aws-actions/configure-aws-credentials@v6
+    - name: Set up SSH
+      uses: infinum/eightshift-deploy-actions-public/.github/actions/ssh/setup@2.2.0-rc.1
       with:
-        role-to-assume: ${{ inputs.AWS_ROLE }}
-        aws-region: ${{ inputs.AWS_REGION }}
+        SERVER_SSH_KEY: ${{ inputs.SERVER_SSH_KEY }}
+        SERVER_KNOWN_HOSTS: ${{ inputs.SERVER_KNOWN_HOSTS }}
+        SSM_DEPLOY: ${{ inputs.SSM_DEPLOY }}
+        AWS_REGION: ${{ inputs.AWS_REGION }}
+        AWS_ROLE: ${{ inputs.AWS_ROLE }}
 
-    # Setup SSH configuration so deploy action connects to the instance over SSM proxy
-    - name: Setup ssh config for SSM
-      if: ${{ inputs.SSM_DEPLOY == 'true' }}
+    - name: Validate inputs
       shell: bash
+      env:
+        RELEASES_TO_KEEP: ${{ inputs.RELEASES_TO_KEEP }}
+        SERVER_PORT: ${{ inputs.SERVER_PORT }}
+        SERVER_ROOT: ${{ inputs.SERVER_ROOT }}
+        RELEASES_FOLDER: ${{ inputs.RELEASES_FOLDER }}
       run: |
-        mkdir -p ~/.ssh
-        chmod 700 ~/.ssh
-        cat > ~/.ssh/config << 'EOF'
-        # SSH over Session Manager
-        host i-* mi-*
-          StrictHostKeyChecking no
-          ProxyCommand sh -c "aws ssm start-session --target %h --document-name AWS-StartSSHSession --parameters 'portNumber=%p'"
-        EOF
-    - name: Add server SSH key
-      uses: webfactory/ssh-agent@v0.10.0
-      with:
-        ssh-private-key: ${{ inputs.SERVER_SSH_KEY }}
+        source "$GITHUB_ACTION_PATH/../lib/common.sh"
+        trim_vars RELEASES_TO_KEEP SERVER_PORT SERVER_ROOT RELEASES_FOLDER
+        require_count RELEASES_TO_KEEP "$RELEASES_TO_KEEP"
+        require_port "$SERVER_PORT"
+        require_server_root "$SERVER_ROOT"
+        require_releases_folder "$RELEASES_FOLDER"
 
     - name: Cleanup releases
       shell: bash
+      env:
+        RELEASES_TO_KEEP: ${{ inputs.RELEASES_TO_KEEP }}
+        SERVER_PORT: ${{ inputs.SERVER_PORT }}
+        SERVER_USER: ${{ inputs.SERVER_USER }}
+        SERVER_HOST: ${{ inputs.SERVER_HOST }}
+        SERVER_ROOT: ${{ inputs.SERVER_ROOT }}
+        RELEASES_FOLDER: ${{ inputs.RELEASES_FOLDER }}
       run: |
-        ssh -p ${{ inputs.SERVER_PORT }} -o StrictHostKeyChecking=no ${{ inputs.SERVER_USER }}@${{ inputs.SERVER_HOST }} "cd ${{ inputs.SERVER_ROOT }} && bash -s ${{ inputs.RELEASES_TO_KEEP }} ${{ inputs.RELEASES_FOLDER }}" <<'EOF'
-          parentDirectory="$2"
-          index="$1"
+        source "$GITHUB_ACTION_PATH/../lib/common.sh"
+        trim_vars RELEASES_TO_KEEP SERVER_PORT SERVER_USER SERVER_HOST SERVER_ROOT RELEASES_FOLDER
+        root="$(remote_root "$SERVER_ROOT")"
+        {
+          printf 'cd %q || exit 1\nparentDirectory=%q\nindex=%q\n' "$root" "$RELEASES_FOLDER" "$RELEASES_TO_KEEP"
+          cat <<'EOF'
 
           # Ensure the directory exists.
           if [[ ! -d "$parentDirectory" ]]; then
@@ -123,9 +136,9 @@ runs:
             fi
 
             echo "- $dir"
-            rm -rf ${parentDirectory}/${dir}
+            rm -rf -- "${parentDirectory}/${dir}"
             ((counter++))
           done
 
         EOF
-
+        } | ssh -F "$EIGHTSHIFT_SSH_CONFIG" -p "$SERVER_PORT" -- "$SERVER_USER@$SERVER_HOST" 'bash -s'

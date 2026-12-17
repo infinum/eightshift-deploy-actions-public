@@ -17,6 +17,8 @@ Your project must contain the following files from the `docker` folder:
 
 In order for the Docker setup to work properly you project `MUST` have Eightshift Utils plugin installed and active in the database, together with the _'Knock-knock' route_ feature activated to make sure website health checks work properly.
 
+The Wordfence WAF bypass in `config/wordfence-waf.php` only applies to a plain `GET` or `HEAD` request to the health-check path with no query string. Load balancer health checks must not append a query string.
+
 If you are setting up the Docker setup for the first time, you need to ask your `DevOps` to connect to the server using SSM and run some necessary commands using the `wp-cli.phar` command.
 
 ```bash

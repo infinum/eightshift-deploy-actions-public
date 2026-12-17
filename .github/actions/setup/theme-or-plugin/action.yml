@@ -47,7 +47,7 @@ runs:
   using: composite
   steps:
     - name: PHP setup
-      uses: shivammathur/setup-php@v2
+      uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
       if: inputs.USE_COMPOSER == 'true'
       with:
         php-version: ${{ inputs.PHP_VERSION }}
@@ -55,7 +55,7 @@ runs:
         tools: composer:v2
 
     - name: Install dependencies
-      uses: "infinum/eightshift-deploy-actions-public/.github/actions/set/composer-install@main"
+      uses: "infinum/eightshift-deploy-actions-public/.github/actions/set/composer-install@2.2.0-rc.1"
       if: inputs.USE_COMPOSER == 'true'
       with:
         PROJECT_PATH: ${{ inputs.PROJECT_PATH }}
@@ -63,7 +63,7 @@ runs:
         COMPOSER_ARGS: ${{ inputs.COMPOSER_ARGS }}
 
     - name: Install Bun
-      uses: oven-sh/setup-bun@v2
+      uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       if: inputs.USE_BUN == 'true'
       with:
         bun-version: ${{ inputs.BUN_VERSION }}
